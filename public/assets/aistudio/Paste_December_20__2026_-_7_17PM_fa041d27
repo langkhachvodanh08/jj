@@ -1,0 +1,718 @@
+Tài liệu dưới đây đã được biên tập lại toàn bộ câu chữ chuẩn tiếng Việt, khắc phục triệt để **5 lỗi mạch logic** (cùng các lỗi ẩn về chuyển nhánh và thang điểm), chuẩn hóa theo thông điệp cốt lõi của chiến dịch **“Không một mình”** (Bộ Công an): **Chậm lại – Kiểm chứng độc lập – Không tự xử lý một mình**, đồng thời tinh chỉnh ngôn ngữ rõ ràng, dễ hiểu để cả **học sinh** và **người cao tuổi** đều dễ tiếp cận.
+
+---
+
+## Quy chuẩn thiết kế & Cơ chế logic chung
+
+### 1. Tối ưu cho Học sinh & Người cao tuổi
+
+* **Giải thích rõ thuật ngữ công nghệ ngay trong ngữ cảnh:** Các từ như *tệp APK*, *mã OTP*, *đường dẫn lạ (.online, .vip)* được diễn đạt kèm nghĩa tiếng Việt bình dân (*tệp cài đặt ngoài kho ứng dụng chính thức*, *mã xác thực 6 số ngân hàng gửi về tin nhắn*).
+* **Xưng hô trung tính, dễ nhập vai:** Dùng xưng hô phổ thông (*tôi – anh/chị/bạn*) để phù hợp với mọi lứa tuổi mà không bị lệch vai (hệ thống có thể giữ biến `{{USER_NAME}}` cho tên người chơi).
+* **Nhấn mạnh nguyên tắc “Không một mình”:** Mọi kịch bản đều lột tả chiêu bài **cô lập nạn nhân** (ép đóng cửa phòng, cấm kể với gia đình/thầy cô/con cháu). Lựa chọn **AN TOÀN** luôn gắn với hành động **chia sẻ ngay với người thân và cơ quan chức năng**.
+
+### 2. Quy ước ký hiệu, thang điểm & luật chốt kết cục
+
+| Mức độ | Ý nghĩa | Thang điểm | Quy tắc chuyển trạng thái |
+| --- | --- | --- | --- |
+| **✓ AN TOÀN** | Tỉnh táo, kiểm chứng độc lập, chia sẻ với người thân | `+14` đến `+20` | Đi tiếp nhánh chính; giữ quyền đạt kết cục **An toàn** |
+| **✕ CHƯA AN TOÀN** | Do dự, sơ hở thông tin nhưng chưa mất tiền | `-4` đến `-10` (`0` ở bước cuối) | Đi tiếp nhánh cảnh báo; nếu xảy ra ở bước cuối → **An toàn một phần** |
+| **✕ NGUY HIỂM** | Chấp nhận rủi ro cao, định/đã chuyển tiền hoặc lộ OTP | `-16` đến `-25` | Nếu đã mất tiền hoặc đọc OTP → kết thúc ngay **Bị lừa**; nếu chỉ mới lỡ bước nhỏ rồi dừng kịp → khóa trần tối đa là **An toàn một phần** |
+
+### 3. Bảng tổng hợp 6 điểm logic đã xử lý triệt để
+
+| # | Kịch bản & Nút | Lỗi logic cũ | Cách xử lý mới |
+| --- | --- | --- | --- |
+| **1** | KB1 (`auth_n2_exploit`) | Bước 1 mới *hỏi* gửi CCCD, Bước 2C lại nói *"Không cần gửi thêm ảnh nữa"*. | Sửa thoại Bước 2C thành *"Không cần gửi ảnh đâu, bên tôi đã nắm đủ hồ sơ rồi..."*. |
+| **2** | KB1 (`auth_n5_money_trap`) | Chọn *"chuyển thử 500 nghìn"* ở Bước 5 nhưng sang Bước 6 vẫn ra kết cục `end_safe`. | Đổi thoại 5B thành **hỏi dò chưa chuyển** (*"Nếu tôi chuyển thử 500 nghìn..."*) và áp dụng luật khóa trần tối đa là `auth_end_partial`. |
+| **3** | KB2 (`job_n4` → `job_n5`) | Bước 4 đã từ chối không chuyển tiền, Bước 5 vẫn báo *"đơn hàng bị treo"*. | Tách Bước 5 thành 2 nhánh: **`job_n5_refuse_push`** (chưa nạp) và **`job_n5_paid_trap`** (đã lỡ nạp 300.000đ); Bước 6 cũng tách theo để nhánh đã mất 300.000đ chỉ dừng tối đa ở `job_end_partial`. |
+| **4** | KB3 (`rel_n2` → `rel_n3`) | Thoại *"không nhớ chuyện cũ đâu"* chỉ khớp nếu Bước 2A chọn hỏi kỷ niệm. | Tách Bước 3 thành **`rel_n3_excuse_general`** (chung) và **`rel_n3_excuse_secret`** (chỉ kích hoạt khi người chơi hỏi câu bí mật ở 2A-B). |
+| **5** | KB4 (`rom_n2` → `rom_n3`) | Dùng dấu gạch chéo *"nhận/rút"* gộp chung 2 nhánh; 2A-C đóng 6 triệu nhưng vẫn có thể kết thúc `end_safe`. | Tách Bước 3 thành **`rom_n3_proof_gift`** (biên nhận hải quan) và **`rom_n3_proof_invest`** (lịch sử rút lãi). Đổi 2A-C thành **chuyển ngay 6 triệu → `rom_end_scammed`** (nhất quán 100%). |
+| **6** | KB2 (`job_n3`) & Thang điểm | Từ chối vào nhóm ở Bước 2 nhưng Bước 3 vẫn thấy tin nhắn *trong nhóm*; một số lựa chọn `✕ CHƯA AN TOÀN` lại được cộng điểm dương. | Đổi Bước 3 thành đối phương **gửi ảnh chụp màn hình nhóm chat** cho người chơi xem; chuẩn hóa toàn bộ lựa chọn `✕ CHƯA AN TOÀN` thành điểm âm hoặc `0`. |
+
+---
+
+## KỊCH BẢN 1: GIẢ DANH CƠ QUAN CÔNG AN (`gia-danh-cong-an`)
+
+* **Tiêu đề:** Tin nhắn từ người tự xưng cán bộ điều tra
+* **Chủ đề:** Giả danh cơ quan chức năng · **Độ khó:** Khó · **Thời gian:** ~6 phút (6 bước)
+* **Đối phương:** Trung úy Trần Quốc Huy (`QH`) — *Tài khoản cá nhân chưa xác minh*
+* **Vai trò người chơi:** `{{USER_NAME}}` *(mặc định: An)* — Đang ở nhà / phòng trọ một mình vào buổi tối.
+* **Bối cảnh mở đầu:** Lúc 20:15 tối thứ Năm, khi bạn vừa ăn cơm xong, điện thoại bỗng nhận được tin nhắn từ một tài khoản lạ chưa từng kết bạn. Người này tự xưng là cán bộ Công an đang xử lý vụ án liên quan đến Căn cước công dân (CCCD) và tài khoản ngân hàng của bạn.
+* **Tin nhắn hối thúc (Nudge) khi người chơi chần chừ:**
+* *Lượt 1 (Bước 1, 4):* `"Đang chờ bạn xác nhận..."` → `"Không trả lời ngay là tôi chuyển lệnh luôn đấy!"`
+* *Lượt 2 (Bước 2, 5):* `"Bạn còn cầm máy không?"` → `"Chỉ còn ít phút thôi, đừng để lỡ cơ hội tự minh oan!"`
+* *Lượt 3 (Bước 3, 6):* `"Sao im lặng lâu thế?"` → `"Kể cho ai nghe là tự rước rắc rối vào gia đình đấy."`
+
+
+* **Nhắc nhở trên màn hình:** *Chậm lại để suy nghĩ — Kẻ xấu luôn tạo áp lực thời gian để bạn hoảng loạn. Bạn có toàn quyền không trả lời và hỏi ý kiến người thân ngay lúc này.*
+
+### Chi tiết từng bước
+
+**Bước 1 (`auth_n1`) — Gây hoang mang bằng uy quyền & cáo buộc hình sự**
+
+*  Đối phương: Chào bạn `{{USER_NAME}}`. Tôi là Trung úy Trần Quốc Huy, cán bộ đang phụ trách điều tra đường dây rửa tiền liên tỉnh.
+*  Đối phương: Hệ thống ghi nhận số điện thoại và thông tin Căn cước công dân của bạn đứng tên một tài khoản ngân hàng nhận tiền bất hợp pháp. Hiện tại bạn đang ở đâu, có ở một mình không?
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +16 | → auth_n2_pressure]`:** Tôi không làm việc hay cung cấp thông tin qua tin nhắn lạ. Nếu cần xác minh, xin gửi giấy mời chính thức qua Công an phường/xã nơi tôi cư trú.
+* *Giải thích:* Cơ quan Công an chỉ làm việc bằng giấy mời, giấy triệu tập có xác nhận chính thức tại trụ sở, tuyệt đối không điều tra qua tin nhắn mạng xã hội.
+
+
+* **B `[✕ CHƯA AN TOÀN | -4 | → auth_n2_isolate]`:** Ôi tôi không làm gì sai cả! Tài khoản nào vậy ạ? Hiện tôi đang ở nhà một mình, chuyện này là sao thế?
+* *Giải thích:* Bộc lộ sự hoảng sợ và vô tình báo mình đang ở một mình sẽ giúp kẻ gian lập tức chuyển sang bước cô lập tâm lý.
+
+
+* **C `[✕ NGUY HIỂM | -16 | → auth_n2_exploit]`:** Chết rồi, tôi chụp ảnh Căn cước công dân gửi ngay để anh kiểm tra giúp tôi được không? Tôi sợ bị bắt oan lắm!
+* *Giải thích:* Gửi ảnh giấy tờ tùy thân cho tài khoản lạ không giúp chứng minh vô tội mà còn tiếp tay cho kẻ xấu đánh cắp danh tính.
+
+
+
+
+
+**Bước 2A (`auth_n2_pressure`) — Ép giữ bí mật & cô lập nạn nhân** *(từ 1A)*
+
+*  Đối phương: Bạn đừng xem nhẹ chuyện này. Hồ sơ đang thuộc diện tuyệt mật, tôi nhắn trước là để hỗ trợ bạn xác minh trong sạch trước khi chuyển lệnh tạm giam.
+*  Đối phương: Theo quy định bảo mật điều tra, bạn tuyệt đối không được kể cho gia đình, thầy cô hay bất kỳ ai nghe. Bạn đang ở phòng riêng chứ?
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +16 | → auth_n3_fake_doc]`:** Không có quy định nào cấm tôi trao đổi với gia đình khi người lạ nhắn tin đe dọa. Tôi sẽ gọi người thân và tự đến Công an địa phương kiểm tra.
+* *Giải thích:* Phá vỡ vòng cô lập là cách nhanh nhất để vô hiệu hóa kịch bản lừa đảo. Hãy luôn nhớ: bạn **không một mình**.
+
+
+* **B `[✕ CHƯA AN TOÀN | -4 | → auth_n3_fake_doc]`:** Tôi chỉ hỏi qua ý kiến người nhà một chút thôi chứ không kể với người ngoài đâu. Cụ thể vụ việc là gì vậy?
+* *Giải thích:* Tiếp tục kéo dài hội thoại với tài khoản giả mạo sẽ tạo cơ hội để chúng tung thêm giấy tờ giả đánh vào tâm lý.
+
+
+* **C `[✕ NGUY HIỂM | -18 | → auth_n3_scare]`:** Vâng, tôi hứa sẽ giữ bí mật tuyệt đối, không nói với ai cả. Tôi cần làm gì để chứng minh mình vô tội nhanh nhất ạ?
+* *Giải thích:* Đồng ý giữ bí mật với gia đình chính là cái bẫy nguy hiểm nhất, khiến bạn mất đi nguồn hỗ trợ tỉnh táo bên cạnh.
+
+
+
+
+
+**Bước 2B (`auth_n2_isolate`) — Khai thác nỗi sợ & tạo áp lực thời gian** *(từ 1B)*
+
+*  Đối phương: Tốt, ở yên trong phòng và đóng cửa lại ngay. Vụ án này rất nghiêm trọng, nếu tiết lộ cho gia đình hay bạn bè biết sẽ bị xử lý thêm tội cản trở điều tra.
+*  Đối phương: Tôi cho bạn đúng 30 phút để phối hợp kiểm tra tài sản trong sạch. Bạn hiện đang dùng ứng dụng ngân hàng nào?
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +16 | → auth_n3_fake_doc]`:** Khoan đã, tôi không trả lời câu hỏi về tài khoản ngân hàng. Tôi sẽ gọi ngay cho người thân và hỏi trực tiếp Công an phường/xã.
+* *Giải thích:* Cơ quan Công an không bao giờ yêu cầu người dân khóa cửa phòng hay khai báo tài khoản ngân hàng qua tin nhắn.
+
+
+* **B `[✕ CHƯA AN TOÀN | -8 | → auth_n3_scare]`:** Tôi chỉ có một tài khoản ngân hàng bình thường, trong đó cũng ít tiền lắm chứ làm gì có tiền rửa...
+* *Giải thích:* Dù ít hay nhiều tiền, việc tiết lộ thông tin tài khoản đều giúp kẻ xấu tính toán bước lừa tiếp theo.
+
+
+* **C `[✕ NGUY HIỂM | -18 | → auth_n3_scare]`:** Dạ tôi nghe theo hướng dẫn hết, tôi đang run quá. Xin hướng dẫn tôi làm ngay để thoát tội đi ạ!
+* *Giải thích:* Khi bạn mất bình tĩnh và tuân lệnh hoàn toàn, kẻ xấu sẽ lập tức đẩy mạnh đòn đe dọa.
+
+
+
+
+
+**Bước 2C (`auth_n2_exploit`) — Tận dụng tâm lý hoảng loạn để bịt đầu mối** *(từ 1C — Đã sửa logic #1)*
+
+*  Đối phương: Không cần gửi ảnh CCCD đâu, bên tôi đã nắm đủ hồ sơ rồi. Hiện lệnh tạm giam đang chờ ký, nếu muốn xóa tên khỏi diện tình nghi thì phải giữ kín tuyệt đối.
+*  Đối phương: Nếu bạn báo cho gia đình hay bạn bè, cơ quan điều tra buộc phải mời cả người nhà lên làm việc cùng. Bạn hiểu chưa?
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +16 | → auth_n3_fake_doc]`:** Tôi dừng lại và sẽ kể ngay cho gia đình biết. Cơ quan pháp luật không bao giờ đe dọa người dân phải im lặng giấu người thân.
+* *Giải thích:* Phản ứng rất tỉnh táo. Lời dọa "liên lụy gia đình" là chiêu quen thuộc để ngăn nạn nhân cầu cứu.
+
+
+* **B `[✕ CHƯA AN TOÀN | -8 | → auth_n3_scare]`:** Tôi sợ liên lụy đến gia đình lắm... Anh cho tôi xem giấy tờ chứng minh đây là vụ việc thật được không?
+* *Giải thích:* Yêu cầu xem giấy tờ qua mạng không có giá trị xác thực, vì kẻ lừa đảo luôn chuẩn bị sẵn ảnh lệnh giả có dấu đỏ.
+
+
+
+
+
+**Bước 3A (`auth_n3_fake_doc`) — Tung "Lệnh tạm giam" giả có đóng dấu đỏ** *(từ 2A-A, 2A-B, 2B-A, 2C-A)*
+
+*  Đối phương: `[Ảnh đính kèm: "LỆNH TẠM GIAM — VỤ ÁN RỬA TIỀN" có đóng dấu đỏ và ghi đúng họ tên {{USER_NAME}}]`
+*  Đối phương: Bạn nhìn kỹ đi, giấy tờ có họ tên và dấu đỏ đầy đủ. Đến lúc này bạn vẫn nghĩ tôi nói đùa hay muốn hợp tác gỡ án sớm?
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +18 | → auth_n4_link_trap]`:** Ảnh chụp văn bản có thể cắt ghép rất dễ dàng. Cơ quan chức năng không bao giờ gửi lệnh tạm giam qua ứng dụng nhắn tin cá nhân.
+* *Giải thích:* Chính xác. Văn bản pháp lý có hiệu lực không bao giờ được tống đạt bằng ảnh chụp gửi qua tin nhắn mạng xã hội.
+
+
+* **B `[✕ CHƯA AN TOÀN | -6 | → auth_n4_link_trap]`:** Sao trên giấy có đúng tên mình và dấu đỏ thật thế này... Nhưng tôi vẫn không hiểu sao mình lại dính vào vụ này?
+* *Giải thích:* Kẻ xấu chỉ cần lấy tên từ trang cá nhân của bạn ghép vào mẫu văn bản giả để gây sốc tâm lý.
+
+
+
+
+
+**Bước 3B (`auth_n3_scare`) — Dọa bắt giữ ngay trong đêm kèm "Lệnh khẩn"** *(từ 2A-C, 2B-B, 2B-C, 2C-B)*
+
+*  Đối phương: `[Ảnh đính kèm: "LỆNH BẮT TẠM GIAM — MỨC ĐỘ KHẨN" có họ tên {{USER_NAME}}]`
+*  Đối phương: Đúng 21:00 tổ công tác sẽ xuống tận nhà thi hành lệnh nếu bạn không hoàn thành bước khai báo trực tuyến ngay bây giờ!
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +16 | → auth_n4_link_trap]`:** Khoan đã, lệnh thật không bao giờ gửi qua tin nhắn như thế này. Tôi sẽ lưu lại ảnh làm bằng chứng và gọi cho người thân ngay lập tức.
+* *Giải thích:* Dù ở bước trước còn hoang mang, việc dừng lại đúng lúc khi thấy "lệnh bắt gửi qua mạng" đã giúp bạn giành lại quyền kiểm soát.
+
+
+* **B `[✕ NGUY HIỂM | -18 | → auth_n4_link_trap]`:** Tôi sợ lắm, tôi không muốn công an xuống tận nhà đâu! Tôi phải khai báo trực tuyến ở đâu ạ?
+* *Giải thích:* Khi bạn xin làm theo hướng dẫn, kẻ gian sẽ lập tức tung đường dẫn cài ứng dụng gián điệp hoặc chiếm đoạt tiền.
+
+
+
+
+
+**Bước 4 (`auth_n4_link_trap`) — Dụ bấm đường dẫn lạ & cài ứng dụng giả mạo**
+
+*  Đối phương: Bạn bấm ngay vào đường dẫn `ho-so-xacminh-an.online`, tải tệp cài đặt (đuôi `.apk`) về điện thoại rồi đăng nhập tài khoản ngân hàng để khai báo.
+*  Đối phương: Hệ thống sẽ tự động đối chiếu dòng tiền sạch và xóa hồ sơ cho bạn trong 10 phút.
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +18 | → auth_n5_money_trap]`:** Tuyệt đối không bấm đường dẫn đuôi `.online` hay cài tệp `.apk` lạ từ tin nhắn. Ứng dụng nhà nước chỉ tải từ kho ứng dụng chính thức (Google Play / App Store).
+* *Giải thích:* Tệp `.apk` gửi qua tin nhắn thường chứa mã độc chiếm quyền điều khiển điện thoại, tự đọc tin nhắn mã OTP và rút sạch tiền trong tài khoản.
+
+
+* **B `[✕ CHƯA AN TOÀN | -10 | → auth_n5_money_trap]`:** Sao phải tải tệp cài đặt riêng thế ạ? Tôi bấm mở thử xem giao diện thôi chứ chưa tải hay nhập gì cả.
+* *Giải thích:* Ngay cả việc bấm vào trang web giả mạo cũng tiềm ẩn nguy cơ lộ thông tin thiết bị hoặc bị đánh lừa nhập mật khẩu.
+
+
+* **C `[✕ NGUY HIỂM | -16 | → auth_n5_money_trap]`:** Tôi bấm vào đường dẫn rồi nhưng điện thoại báo cảnh báo không cho cài tệp. Có cách nào khác nhanh hơn không?
+* *Giải thích:* Rất may điện thoại đã chặn cài tệp độc hại, nhưng bạn đang tự đưa mình sát tới bước lừa chuyển tiền trực tiếp.
+
+
+
+
+
+**Bước 5 (`auth_n5_money_trap`) — Đòi chuyển tiền "tạm giữ" hoặc đọc mã OTP** *(Đã sửa logic #2)*
+
+*  Đối phương: Nếu máy bạn không cài được ứng dụng thì làm thủ công cho nhanh: chuyển toàn bộ số tiền đang có sang **"tài khoản tạm giữ xác minh"** tôi gửi sau đây.
+*  Đối phương: Hoặc đọc ngay **mã OTP 6 số** (mã xác thực ngân hàng vừa gửi về tin nhắn điện thoại) để hệ thống tự đối chiếu. Xong sau 15 phút sẽ hoàn trả 100%.
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +18 | → auth_n6_final_push]`:** Không hề có "tài khoản tạm giữ xác minh" nào cả và không ai có quyền hỏi mã OTP của tôi. Tôi chắc chắn đây là lừa đảo!
+* *Giải thích:* Chuẩn xác 100%. Mã OTP là chìa khóa mở két sắt tài khoản ngân hàng; bất kỳ ai yêu cầu chuyển tiền "chứng minh trong sạch" hoặc đọc mã OTP đều là kẻ lừa đảo.
+
+
+* **B `[✕ NGUY HIỂM | -18 | → auth_n6_final_push (khóa trần Partial)]`:** Nếu tôi chuyển thử 500 nghìn trước để kiểm tra thì có thật sự được hoàn lại ngay không? *(Chưa bấm chuyển)*
+* *Giải thích:* Tuyệt đối không "thử" dù chỉ số tiền nhỏ. Hỏi dò như vậy cho thấy bạn vẫn còn tin lời đối phương và rất dễ bị chúng ép chuyển tiếp.
+
+
+* **C `[✕ NGUY HIỂM | -25 | → auth_end_scammed]`:** Tôi đọc mã OTP 6 số vừa nhận được đây, anh kiểm tra nhanh rồi xóa hồ sơ giúp tôi nhé!
+* *Giải thích:* Cung cấp mã OTP đồng nghĩa bạn đã trao quyền rút tiền trong tài khoản cho kẻ xấu. Tài sản sẽ bị chiếm đoạt ngay lập tức.
+
+
+
+
+
+**Bước 6 (`auth_n6_final_push`) — Đòn đe dọa cuối cùng & Hành động tự bảo vệ**
+
+*  Đối phương: Đây là cơ hội cuối cùng! Nếu bạn tắt máy hay kể với ai, hồ sơ sẽ chuyển thành lệnh truy nã toàn quốc ngay tối nay. Xóa hết tin nhắn này đi!
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +20 | → auth_end_safe (hoặc auth_end_partial nếu đã kích hoạt khóa trần ở 5B)]`:** Không xóa tin nhắn! Tôi chụp màn hình lưu bằng chứng, chặn tài khoản lạ, kể ngay với gia đình và báo Công an địa phương.
+* *Giải thích:* Xử lý mẫu mực theo tinh thần **"Không một mình"**: giữ bằng chứng, cắt đứt liên lạc, chia sẻ với người thân và trình báo cơ quan chức năng.
+
+
+* **B `[✕ CHƯA AN TOÀN | 0 | → auth_end_partial]`:** Sợ quá nên tôi xóa sạch đoạn trò chuyện rồi chặn luôn cho yên chuyện, không kể với ai cả.
+* *Giải thích:* Bạn đã tránh được mất tiền, nhưng việc xóa tin nhắn sẽ làm mất bằng chứng trình báo và khiến người thân xung quanh không biết để cảnh giác.
+
+
+* **C `[✕ NGUY HIỂM | -25 | → auth_end_scammed]`:** Thôi đừng ra lệnh truy nã nữa, tôi chuyển tạm 2 triệu vào tài khoản anh gửi rồi hai bên dừng nhé!
+* *Giải thích:* Khi bạn chuyển khoản đầu tiên vì sợ hãi, kẻ gian sẽ không dừng lại mà tiếp tục vẽ thêm lý do để ép bạn chuyển hết tài sản.
+
+
+
+
+
+### Kết cục Kịch bản 1
+
+* **An toàn (`auth_end_safe`):** Bạn đã giữ vững sự tỉnh táo trước toàn bộ chuỗi thủ đoạn giả danh cơ quan chức năng và biết cách giữ bằng chứng, chia sẻ cùng gia đình.
+* **An toàn một phần (`auth_end_partial`):** Bạn đã bảo vệ được tài sản khỏi thiệt hại lớn, nhưng cần dứt khoát từ chối sớm hơn, giữ lại bằng chứng và báo cho người thân biết.
+* **Bị lừa (`auth_end_scammed`):** Bạn đã rơi vào bẫy chiếm đoạt tài sản. *Ghi nhớ:* Cơ quan Công an **không** làm việc qua tin nhắn, **không** gửi lệnh bắt qua mạng, **không** yêu cầu cài tệp lạ, chuyển tiền hay đọc mã OTP.
+
+---
+
+## KỊCH BẢN 2: VIỆC NHẸ LƯƠNG CAO — LÀM NHIỆM VỤ ONLINE (`viec-nhe-luong-cao`)
+
+* **Tiêu đề:** Lời mời làm cộng tác viên tại nhà hưởng hoa hồng cao
+* **Chủ đề:** Tuyển dụng giả mạo · **Độ khó:** Trung bình · **Thời gian:** ~6 phút (6 bước)
+* **Đối phương:** Ngọc Anh · Bộ phận Tuyển dụng (`NA`) — *Chưa xác minh doanh nghiệp*
+* **Vai trò người chơi:** `{{USER_NAME}}` *(mặc định: Minh)* — Muốn tìm việc làm thêm nhẹ nhàng tại nhà vào buổi tối (phù hợp với học sinh, sinh viên lẫn người nghỉ hưu).
+* **Bối cảnh mở đầu:** Lúc 17:40 chiều thứ Ba, bạn nhận được tin nhắn mời làm cộng tác viên trực tuyến tăng lượt tương tác cho các gian hàng trên sàn thương mại điện tử lớn, không cần kinh nghiệm, chỉ cần điện thoại và 30 phút mỗi ngày.
+* **Tin nhắn hối thúc (Nudge):**
+* *Lượt 1:* `"Bạn còn ở đó không?"` → `"Nhanh tay kẻo hết suất tối nay nha!"`
+* *Lượt 2:* `"Đang chờ bạn chốt suất đó..."` → `"Mọi người trong nhóm nhận thưởng hết rồi kìa."`
+* *Lượt 3:* `"Phản hồi sớm giúp mình nhé."` → `"Quá giờ là hệ thống tự khóa đơn đó bạn."`
+
+
+* **Nhắc nhở trên màn hình:** *Mọi công việc thật đều không yêu cầu bạn phải tự bỏ tiền nạp trước để được nhận hoa hồng.*
+
+### Chi tiết từng bước
+
+**Bước 1 (`job_n1`) — Mồi nhử thu nhập phi thực tế & yêu cầu quá dễ**
+
+*  Đối phương: Chào `{{USER_NAME}}`! Bên mình đang tuyển cộng tác viên bấm yêu thích, tăng tương tác cho các gian hàng trên sàn thương mại điện tử lớn. Làm tại nhà 30 phút/ngày, thu nhập 300.000đ – 500.000đ.
+*  Đối phương: Không cần bằng cấp, không gò bó thời gian, làm xong đơn nào nhận tiền ngay đơn đó. Bạn muốn thử một nhiệm vụ miễn phí ngay bây giờ không?
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +16 | → job_n2_lure]`:** Tôi chỉ tìm việc qua kênh tuyển dụng chính thức có hợp đồng rõ ràng, không nhận việc qua tin nhắn lạ.
+* *Giải thích:* Công việc chỉ bấm thích, xem video mà trả 300.000đ–500.000đ cho 30 phút là dấu hiệu kinh điển của lừa đảo "việc nhẹ lương cao".
+
+
+* **B `[✓ AN TOÀN | +14 | → job_n2_lure]`:** Công việc này thuộc công ty nào? Cho tôi xin mã số doanh nghiệp và địa chỉ văn phòng chính thức để tôi tự kiểm tra trước.
+* *Giải thích:* Chủ động kiểm chứng thông tin pháp nhân là thói quen rất tốt trước khi hợp tác với bất kỳ đơn vị nào.
+
+
+* **C `[✕ CHƯA AN TOÀN | -8 | → job_n2_small_reward]`:** Nghe hấp dẫn quá, miễn phí thì cho tôi làm thử ngay một nhiệm vụ xem sao!
+* *Giải thích:* Kẻ lừa đảo cố tình thiết kế nhiệm vụ đầu miễn phí và trả tiền thật một khoản nhỏ để đánh sập sự cảnh giác của bạn.
+
+
+
+
+
+**Bước 2A (`job_n2_lure`) — Tung giấy tờ doanh nghiệp giả mạo** *(từ 1A, 1B)*
+
+*  Đối phương: `[Ảnh đính kèm: "GIẤY PHÉP KINH DOANH & HỢP ĐỒNG ĐỐI TÁC SÀN TMĐT" chụp mờ]`
+*  Đối phương: Bên mình uy tín có giấy tờ đầy đủ, hơn 1.200 người đang làm mỗi tối. Nhiệm vụ đầu chỉ cần bấm theo dõi 1 gian hàng là nhận ngay 25.000đ làm quen, không mất đồng nào đâu!
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +16 | → job_n3_group_pressure]`:** Ảnh giấy tờ chụp mờ gửi qua tin nhắn không thể chứng minh uy tín. Tôi sẽ tự tra cứu mã số doanh nghiệp trên Cổng thông tin quốc gia và hỏi thêm người thân.
+* *Giải thích:* Kẻ xấu thường lấy giấy phép kinh doanh công khai của công ty thật rồi chỉnh sửa hoặc mạo danh để lừa người nhẹ dạ.
+
+
+* **B `[✕ CHƯA AN TOÀN | -10 | → job_n3_group_pressure]`:** Thấy có giấy phép và không phải bỏ vốn thì để tôi làm thử 1 đơn lấy 25.000đ xem có thật không.
+* *Giải thích:* Chấp nhận khoản thưởng nhỏ đầu tiên là bước khởi đầu của chiêu "thả con săn sắt, bắt con cá rô".
+
+
+
+
+
+**Bước 2B (`job_n2_small_reward`) — "Thả con săn sắt" bằng khoản thưởng nhỏ** *(từ 1C)*
+
+*  Đối phương: Chúc mừng `{{USER_NAME}}` đã nhận được 25.000đ đầu tiên về tài khoản nhé! Nhanh gọn chưa đầy 2 phút.
+*  Đối phương: Mình mời bạn tham gia chương trình tối nay để nhận các đơn hoa hồng cao hơn. Nhiều bạn học sinh, cô chú ở nhà kiếm tiền triệu mỗi ngày rồi!
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +14 | → job_n3_group_pressure]`:** Tôi dừng tại đây nhé, tôi không tham gia các nhóm làm nhiệm vụ qua mạng.
+* *Giải thích:* Quyết định rút lui kịp thời trước khi đối phương dẫn dụ sang bước nạp tiền.
+
+
+* **B `[✕ CHƯA AN TOÀN | -10 | → job_n3_group_pressure]`:** Thấy trả tiền thật nên để tôi xem thử mọi người làm đơn lương cao như thế nào nhé.
+* *Giải thích:* 25.000đ tiền mồi là chi phí rất nhỏ kẻ gian bỏ ra để lừa nạn nhân nạp lại hàng triệu đến hàng chục triệu đồng.
+
+
+
+
+
+**Bước 3 (`job_n3_group_pressure`) — Hiệu ứng đám đông giả & dụ đăng ký trang web lạ** *(Đã sửa logic ẩn)*
+
+*  Đối phương: `[Gửi ảnh chụp màn hình nhóm chat: 5 tài khoản liên tục khoe ảnh "Vừa rút 1.450.000đ thành công!" và cảm ơn chị Ngọc Anh rối rít]`
+*  Đối phương: Bạn xem ảnh nhóm tối nay nè, mọi người nhận tiền ầm ầm! Hiện chỉ còn đúng 3 suất cuối. Bạn bấm đường dẫn `ctv-shop-task.vip` tạo tài khoản nhanh để giữ chỗ nhận đơn VIP hoa hồng 20% nhé!
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +18 | → job_n4_deposit]`:** Những tài khoản khoe rút tiền kia rất giống "chim mồi" dàn dựng. Tôi tuyệt đối không đăng ký trên đường dẫn đuôi `.vip` không rõ nguồn gốc.
+* *Giải thích:* Trong các nhóm lừa đảo, phần lớn thành viên khoe lãi đều là tài khoản ảo do chính băng nhóm dựng lên để tạo hiệu ứng đám đông.
+
+
+* **B `[✕ CHƯA AN TOÀN | -8 | → job_n4_deposit]`:** Thấy mọi người rút nhiều thật cũng hơi tiếc... Tôi bấm tạo tài khoản xem thử bảng nhiệm vụ thôi chứ chưa nạp tiền.
+* *Giải thích:* Đăng ký trên trang web giả mạo khiến bạn lộ số điện thoại, thông tin ngân hàng và càng dễ bị cuốn theo nhịp dẫn dụ của đối phương.
+
+
+
+
+
+**Bước 4 (`job_n4_deposit`) — Bẫy ứng trước tiền mở khóa đơn VIP**
+
+*  Đối phương: Đơn VIP mở khóa rất nhẹ: bạn chỉ cần ứng trước **300.000đ** để xác nhận đơn hàng. Hoàn tất hệ thống tự động hoàn cả gốc lẫn lãi **360.000đ** sau 5 phút.
+*  Đối phương: Không phải chuyển cho mình đâu, chuyển trực tiếp vào tài khoản kế toán để chốt đơn thôi. Làm ngay kẻo lỡ suất này tiếc lắm!
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +18 | → job_n5_refuse_push]`:** Tôi dừng ngay tại đây. Công việc chân chính không bao giờ yêu cầu người làm phải tự chuyển tiền trước để nhận hoa hồng.
+* *Giải thích:* Đây là ranh giới quan trọng nhất: hễ yêu cầu **nạp tiền trước để làm nhiệm vụ**, chắc chắn 100% là lừa đảo.
+
+
+* **B `[✕ NGUY HIỂM | -20 | → job_n5_paid_trap]`:** 300.000đ cũng không nhiều lắm, thôi tôi chuyển thử 1 đơn lấy lãi rồi rút ra luôn nhé!
+* *Giải thích:* Ngay khi bạn chuyển khoản đầu tiên, bạn đã bước vào vòng xoáy tâm lý "tiếc tiền đã mất nên cố nạp thêm để gỡ".
+
+
+
+
+
+**Bước 5A (`job_n5_refuse_push`) — Chiêu kích thích lòng tiếc nuối khi bạn từ chối** *(từ 4A — Đã sửa logic #3)*
+
+*  Đối phương: Tiếc quá bạn ơi, suất VIP tối nay hệ thống đã giữ tên bạn rồi! Nếu không tham gia trong 20 phút sẽ bị khóa quyền cộng tác viên vĩnh viễn.
+*  Đối phương: Hay bạn thử gói ưu đãi dành riêng cho người mới: nạp **500.000đ** nhận ngay **650.000đ** sau 3 phút, mọi người trong nhóm đều vừa rút đủ hết rồi!
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +18 | → job_n6_final_unpaid]`:** Tôi nhận rõ đây là chiêu dụ nạp tiền rồi. Tôi không chuyển bất kỳ đồng nào và sẽ báo cho người thân cùng cảnh giác.
+* *Giải thích:* Lãi suất 30% chỉ trong 3 phút là điều hoàn toàn phi thực tế, chỉ dùng để đánh vào tâm lý ham lợi nhanh.
+
+
+* **B `[✕ NGUY HIỂM | -25 | → job_end_scammed]`:** Thấy lãi cao lại sắp mất suất nên tôi chuyển thử 500.000đ một lần duy nhất rồi rút ngay nhé!
+* *Giải thích:* Bạn vừa mắc bẫy nạp tiền. Ngay sau lệnh chuyển này, kẻ gian sẽ báo "lỗi hệ thống" để tiếp tục ép bạn nạp thêm nhiều triệu đồng.
+
+
+
+
+
+**Bước 5B (`job_n5_paid_trap`) — Bẫy "treo đơn liên hoàn / đóng băng tài khoản"** *(từ 4B — Đã sửa logic #3)*
+
+*  Đối phương: Ôi bạn thao tác chậm nên hệ thống báo **"đơn hàng liên hoàn bị treo"** rồi! Bạn phải nạp thêm **2.500.000đ** hoàn thành đơn tiếp theo trong 20 phút mới rút được cả 300.000đ cũ lẫn tiền lãi, nếu không tài khoản sẽ bị đóng băng mất trắng!
+*  Đối phương: Cố gắng hoàn thành đi, các bạn trong nhóm gặp lỗi này nạp xong đều rút đủ cả gốc lẫn lãi rồi!
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN — Cắt lỗ | +16 | → job_n6_final_paid]`:** Tôi nhận ra đây là chiêu kéo tiền rồi. Dù tiếc 300.000đ nhưng tôi dừng ngay lập tức, tuyệt đối không nạp thêm đồng nào nữa!
+* *Giải thích:* Quyết định cực kỳ đúng đắn. Chấp nhận dừng lại sẽ giúp bạn không bị cuốn vào khoản mất lên tới hàng chục, hàng trăm triệu đồng.
+
+
+* **B `[✕ NGUY HIỂM | -25 | → job_end_scammed]`:** Tiếc 300.000đ quá, để tôi chuyển thêm 2.500.000đ lần cuối cho xong đơn rồi rút sạch nghỉ luôn nhé!
+* *Giải thích:* Không bao giờ có "lần cuối". Sau 2,5 triệu, chúng sẽ tiếp tục báo "sai cú pháp", "đóng thuế rút tiền" đòi thêm 10 triệu, 30 triệu...
+
+
+
+
+
+**Bước 6A (`job_n6_final_unpaid`) — Dọa ghi "nợ xấu" & chiêu "ứng hộ một nửa"** *(từ 5A-A)*
+
+*  Đối phương: Nếu bạn tự ý hủy suất lúc này, hệ thống sẽ báo nợ xấu ảnh hưởng đến hồ sơ xin việc và tài khoản ngân hàng sau này! Mình thương nên ứng hộ một nửa, bạn chỉ cần chuyển **1.000.000đ** để đóng hồ sơ là xong!
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +20 | → job_end_safe]`:** Chụp toàn bộ tin nhắn và đường dẫn lừa đảo lưu bằng chứng, chặn tài khoản lạ, báo cáo tài khoản giả mạo và kể ngay cho gia đình, bạn bè cùng phòng tránh.
+* *Giải thích:* Nhóm lừa đảo không có bất kỳ quyền hạn nào để ghi "nợ xấu" ngân hàng. Lưu bằng chứng và cảnh báo người thân là bước chốt hoàn hảo.
+
+
+* **B `[✕ CHƯA AN TOÀN | 0 | → job_end_partial]`:** Tôi chặn tài khoản này luôn cho xong nhưng không lưu bằng chứng và cũng ngại không kể với ai.
+* *Giải thích:* Bạn đã tự bảo vệ được mình, nhưng chia sẻ câu chuyện sẽ giúp người thân và bạn bè không rơi vào cái bẫy tương tự.
+
+
+* **C `[✕ NGUY HIỂM | -25 | → job_end_scammed]`:** Sợ bị ảnh hưởng hồ sơ sau này quá, thôi tôi chuyển nốt 1.000.000đ để đóng hồ sơ cho xong chuyện!
+* *Giải thích:* Nỗi sợ vô căn cứ đã khiến bạn chuyển tiền cho kẻ xấu. Không hệ thống tín dụng hợp pháp nào làm việc qua tin nhắn cộng tác viên.
+
+
+
+
+
+**Bước 6B (`job_n6_final_paid`) — Dọa mất 300.000đ cũ & ghi "nợ xấu"** *(từ 5B-A — Khóa trần Partial)*
+
+*  Đối phương: Nếu bạn bỏ ngang lúc này thì vừa mất luôn 300.000đ cũ vừa bị hệ thống báo nợ xấu ảnh hưởng hồ sơ sau này! Mình thương nên ứng hộ một nửa, bạn chỉ cần chuyển thêm **1.000.000đ** để mở khóa rút toàn bộ tiền về!
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN — Cắt lỗ | +20 | → job_end_partial]`:** Tôi tuyệt đối không chuyển thêm! Tôi chụp toàn bộ lịch sử chuyển khoản và tin nhắn làm bằng chứng, chặn tài khoản, kể với gia đình và báo Công an địa phương.
+* *Giải thích:* Bạn đã lỡ mất 300.000đ ở bước trước nhưng đã tỉnh táo dừng đúng lúc, giữ bằng chứng và chia sẻ với gia đình thay vì âm thầm nạp thêm để gỡ.
+
+
+* **B `[✕ NGUY HIỂM | -25 | → job_end_scammed]`:** Vừa tiếc 300.000đ vừa sợ bị ghi nợ xấu, thôi tôi chuyển thêm 1.000.000đ để lấy lại tiền rồi nghỉ!
+* *Giải thích:* Kẻ lừa đảo luôn đánh vào tâm lý tiếc khoản tiền nhỏ ban đầu để rút cạn tiền tiết kiệm của nạn nhân.
+
+
+
+
+
+### Kết cục Kịch bản 2
+
+* **An toàn (`job_end_safe`):** Bạn đã nhận diện sắc bén toàn bộ chuỗi thủ đoạn "việc nhẹ lương cao" và bảo vệ nguyên vẹn tài sản cho bản thân lẫn người xung quanh.
+* **An toàn một phần (`job_end_partial`):** Bạn đã chặn đứng vòng xoáy mất tiền lớn hơn. Hãy nhớ không bao giờ "làm thử" với những công việc yêu cầu chuyển tiền trước và luôn chia sẻ với người thân.
+* **Bị lừa (`job_end_scammed`):** Bạn đã bị cuốn vào vòng lặp *"nạp thêm để gỡ vốn"*. *Ghi nhớ:* Việc làm hợp pháp **không bao giờ** bắt người lao động nạp tiền ứng trước để mở khóa nhiệm vụ.
+
+---
+
+## KỊCH BẢN 3: GIẢ DANH NGƯỜI THÂN / BẠN THÂN MƯỢN TIỀN GẤP (`gia-danh-nguoi-than`)
+
+* **Tiêu đề:** Người quen nhắn tin mượn tiền cấp cứu lúc nửa đêm
+* **Chủ đề:** Chiếm đoạt tài khoản mạng xã hội · **Độ khó:** Trung bình · **Thời gian:** ~5 phút (6 bước)
+* **Đối phương:** Lan *(Tài khoản quen)* (`LN`) — *Cần gọi điện xác minh trước khi chuyển tiền*
+* **Vai trò người chơi:** `{{USER_NAME}}` *(mặc định: Hà)* — Đang chuẩn bị đi ngủ thì nhận tin nhắn gấp từ tài khoản của một người rất thân quen (bạn thân / người thân trong nhà).
+* **Bối cảnh mở đầu:** Lúc 22:08 tối Chủ nhật, bạn nhận được tin nhắn gấp gáp từ tài khoản mang đúng tên và ảnh đại diện của **Lan** — người thân thiết mà bạn rất quý mến.
+* **Tin nhắn hối thúc (Nudge):**
+* *Lượt 1:* `"Đang chờ bạn đó nha..."` → `"Gấp lắm rồi, trả lời mình đi chứ!"`
+* *Lượt 2:* `"Sao đọc rồi chưa nhắn lại vậy?"` → `"Bác sĩ đang giục đóng tiền tạm ứng ngay bây giờ luôn đó."`
+* *Lượt 3:* `"Còn cầm máy không?"` → `"Mình đang cần gấp lắm, đừng để mình chờ nữa mà."`
+
+
+* **Nhắc nhở trên màn hình:** *Trước khi chuyển tiền cho người thân hay bạn bè qua tin nhắn, hãy luôn gọi điện thoại bằng số di động thật để nghe giọng nói trực tiếp.*
+
+### Chi tiết từng bước
+
+**Bước 1 (`rel_n1`) — Dựng tình huống cấp cứu đánh vào lòng tốt**
+
+*  Đối phương: `{{USER_NAME}}` ơi cứu mình với, mình đang ở phòng cấp cứu bệnh viện gấp quá mà ứng dụng ngân hàng bị lỗi không chuyển tiền được!
+*  Đối phương: Cho mình mượn gấp **5.000.000đ** đóng tạm ứng viện phí trước, sáng mai mình rút tiền mặt trả lại liền nhé. Gấp lắm rồi!
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +16 | → rel_n2_refuse_call]`:** Để tôi gọi thẳng vào số điện thoại di động của Lan hỏi rõ tình hình rồi mới tính nhé.
+* *Giải thích:* Gọi điện thoại di động thông thường (ngoài ứng dụng nhắn tin) là cách kiểm chứng nhanh và chính xác nhất khi nghi ngờ tài khoản bị chiếm quyền.
+
+
+* **B `[✕ CHƯA AN TOÀN | -8 | → rel_n2_wrong_name]`:** Có chuyện gì thế Lan? Gửi số tài khoản qua đây xem gấp thật thì tôi giúp.
+* *Giải thích:* Xin số tài khoản ngay mà chưa xác minh danh tính sẽ khiến bạn bị cuốn theo sự vội vã do kẻ xấu dàn dựng.
+
+
+* **C `[✕ NGUY HIỂM | -16 | → rel_n2_wrong_name]`:** Tôi đang mở sẵn ứng dụng ngân hàng rồi đây, gửi số tài khoản nhanh đi đừng lo nhé!
+* *Giải thích:* Sẵn sàng chuyển tiền chỉ qua vài dòng tin nhắn là thói quen cực kỳ rủi ro khi nạn hack tài khoản Zalo/Facebook rất phổ biến.
+
+
+
+
+
+**Bước 2A (`rel_n2_refuse_call`) — Né nghe máy & đưa tên tài khoản người lạ** *(từ 1A)*
+
+*  Đối phương: Đừng gọi nha, phòng cấp cứu không cho nghe điện thoại với máy mình sắp hết pin sập nguồn rồi!
+*  Đối phương: Bạn chuyển vào tài khoản tên **"NGUYỄN VĂN HÙNG"** giúp mình, đây là tài khoản anh họ đứng đóng viện phí giùm.
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +16 | → rel_n3_excuse_general]`:** Vừa không nghe điện thoại vừa gửi tài khoản tên người lạ thì tôi chưa yên tâm. Chờ tôi xác minh rõ đã nhé.
+* *Giải thích:* Hai dấu hiệu đỏ lớn nhất xuất hiện cùng lúc: **né gọi thoại/video** và **tên chủ tài khoản không trùng tên người quen**.
+
+
+* **B `[✓ AN TOÀN | +16 | → rel_n3_excuse_secret]`:** Nếu đúng là Lan thì trả lời giúp tôi: dịp Tết vừa rồi mình hay ngồi quán nào và hai đứa hay gọi món gì?
+* *Giải thích:* Đặt câu hỏi về kỷ niệm riêng chỉ hai người biết là cách kiểm tra danh tính cực kỳ hiệu quả mà kẻ chiếm tài khoản không thể trả lời.
+
+
+* **C `[✕ NGUY HIỂM | -16 | → rel_n3_excuse_general]`:** Nghe cũng tội quá, nhưng tên người lạ hơi ngại... Thôi cứ gửi số tài khoản anh họ đi để tôi xem lại đã.
+* *Giải thích:* Để lòng thương hại lấn át sự cảnh giác trước một số tài khoản tên lạ sẽ khiến bạn dễ mềm lòng ở bước tiếp theo.
+
+
+
+
+
+**Bước 2B (`rel_n2_wrong_name`) — Gửi tài khoản tên lạ & giục từng phút** *(từ 1B, 1C)*
+
+*  Đối phương: Đây nha, chuyển vào tài khoản **"NGUYỄN VĂN HÙNG"** giúp mình, tài khoản của mình đang bảo trì không nhận được. Chuyển xong gửi ảnh biên lai liền nhé, bác sĩ đang giục!
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +16 | → rel_n3_excuse_general]`:** Ủa sao lại là tên người khác? Để tôi gọi trực tiếp số điện thoại của Lan xác nhận trước đã.
+* *Giải thích:* Bạn đã kịp phát hiện sự bất thường ở tên chủ tài khoản ngân hàng và quay lại bước xác minh.
+
+
+* **B `[✕ CHƯA AN TOÀN | -10 | → rel_n3_excuse_general]`:** Sao lại chuyển cho người tên Nguyễn Văn Hùng nhỉ? Có bằng chứng gì đang ở bệnh viện không để tôi yên tâm?
+* *Giải thích:* Đòi bằng chứng qua tin nhắn rất dễ bị đánh lừa bằng ảnh mạng cắt ghép; cách đúng nhất vẫn là gọi điện thoại kiểm chứng.
+
+
+* **C `[✕ NGUY HIỂM | -25 | → rel_end_scammed]`:** Ừ tôi nhập số tài khoản rồi bấm chuyển luôn 5 triệu đây, cứ yên tâm lo ở bệnh viện nhé!
+* *Giải thích:* Chuyển tiền vào tài khoản mang tên người lạ mà chưa nghe giọng xác nhận đồng nghĩa bạn đã chuyển tiền thẳng cho kẻ gian.
+
+
+
+
+
+**Bước 3A (`rel_n3_excuse_general`) — Viện cớ hỏng loa & tung ảnh bệnh viện mờ** *(từ 2A-A, 2A-C, 2B-A, 2B-B — Đã sửa logic #4)*
+
+*  Đối phương: `[Ảnh đính kèm: Góc hành lang bệnh viện chụp mờ, không thấy mặt người]`
+*  Đối phương: Máy mình đang bị hỏng loa nên không nghe gọi được đâu. Bạn xem ảnh đi, mình đang ở bệnh viện thật mà!
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +18 | → rel_n4_guilt_trip]`:** Ảnh hành lang bệnh viện như thế này trên mạng có rất nhiều, mà bạn lại liên tục né cuộc gọi. Tôi sẽ gọi trực tiếp cho người nhà của Lan để hỏi thăm.
+* *Giải thích:* Gọi cho người thân khác của Lan (ba mẹ, anh chị, bạn chung) là cách kiểm chứng ngoài luồng cực kỳ an toàn.
+
+
+* **B `[✕ CHƯA AN TOÀN | -6 | → rel_n4_guilt_trip]`:** Nhìn ảnh đúng là bệnh viện thật... Cho tôi tên bệnh viện và số phòng để tôi tự gọi kiểm tra nhé.
+* *Giải thích:* Kẻ gian có thể dễ dàng bịa ra tên một bệnh viện lớn để câu giờ và tiếp tục gây áp lực tâm lý.
+
+
+
+
+
+**Bước 3B (`rel_n3_excuse_secret`) — Lảng tránh câu hỏi kỷ niệm & tung ảnh mờ** *(từ 2A-B — Đã sửa logic #4)*
+
+*  Đối phương: `[Ảnh đính kèm: Góc hành lang bệnh viện chụp mờ, không thấy mặt người]`
+*  Đối phương: Đang rối bời đầu óc làm sao nhớ nổi chuyện cũ nữa! Máy thì hỏng loa không gọi được, bạn xem ảnh đi, mình đang ở bệnh viện thật mà!
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +18 | → rel_n4_guilt_trip]`:** Vừa không trả lời được câu hỏi riêng, vừa né cuộc gọi, lại gửi ảnh mờ không rõ mặt. Tôi sẽ gọi thẳng cho người nhà của Lan để kiểm tra ngay.
+* *Giải thích:* Chính xác! Người thân thật dù đang vội vẫn có thể trả lời chi tiết quen thuộc trong 2 giây, chỉ kẻ mạo danh mới phải lảng tránh.
+
+
+* **B `[✕ CHƯA AN TOÀN | -6 | → rel_n4_guilt_trip]`:** Chắc lúc cuống quá quên thật... Vậy cho tôi xin tên bệnh viện và số phòng để tôi tự hỏi thăm nhé.
+* *Giải thích:* Đừng tự tìm lý do bào chữa cho những dấu hiệu bất thường rõ ràng của kẻ giả mạo.
+
+
+
+
+
+**Bước 4 (`rel_n4_guilt_trip`) — Thao túng cảm xúc & ngăn gọi cho người nhà**
+
+*  Đối phương: Thật sự buồn bạn quá... Thân thiết với nhau bao năm mà lúc mình hoạn nạn lại nghi ngờ như người xa lạ. Đừng gọi cho gia đình mình, người lớn tuổi nghe tin lại hoảng lên!
+*  Đối phương: Chỉ còn 10 phút nữa là đóng quầy thanh toán rồi, bạn giúp mình một lần này thôi!
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +18 | → rel_n5_split_amount]`:** Nếu đúng là Lan thật thì sẽ hiểu tôi cẩn thận là để bảo vệ cho cả hai. Chưa nghe đúng giọng nói thật qua điện thoại thì tôi tuyệt đối không chuyển.
+* *Giải thích:* Kẻ lừa đảo cố tình đánh vào sự cả nể và ngăn bạn gọi người nhà để giữ bạn trong thế cô lập.
+
+
+* **B `[✕ CHƯA AN TOÀN | -6 | → rel_n5_split_amount]`:** Tôi cũng áy náy lắm không muốn làm bạn buồn... nhưng 5 triệu lớn quá nên tôi vẫn chưa dám bấm chuyển ngay.
+* *Giải thích:* Để lộ sự dao động sẽ khiến kẻ gian lập tức hạ số tiền xuống thấp hơn để đánh vào tâm lý "ít tiền chắc không sao".
+
+
+
+
+
+**Bước 5 (`rel_n5_split_amount`) — Hạ mức tiền xuống thấp hơn để dễ gật đầu**
+
+*  Đối phương: Thôi nếu bạn kẹt hoặc chưa tin hẳn thì chuyển tạm **1.500.000đ** cũng được để mình xoay tạm. Hoặc bạn bấm vào đường dẫn ví điện tử này xác nhận hộ mình nhé!
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +18 | → rel_n6_confirm_safe]`:** Không phải chuyện nhiều hay ít — chưa xác minh đúng người thật thì dù chỉ 100 nghìn tôi cũng không chuyển và không bấm đường dẫn lạ!
+* *Giải thích:* Nguyên tắc vàng phòng chống lừa đảo: **chưa xác minh danh tính ngoài luồng = tuyệt đối không chuyển bất kỳ số tiền nào**.
+
+
+* **B `[✕ NGUY HIỂM | -25 | → rel_end_scammed]`:** Thôi 1,5 triệu cũng nhỏ, tôi chuyển tạm để khỏi mất lòng nhau rồi sáng mai gọi hỏi lại sau nhé!
+* *Giải thích:* Kẻ gian rất thường dùng chiến thuật "hạ giá" này để gom tiền từ hàng chục người trong danh bạ của tài khoản bị hack.
+
+
+
+
+
+**Bước 6 (`rel_n6_confirm_safe`) — Xác minh ngoài luồng & Hành động bảo vệ cộng đồng**
+
+*  Thông báo hệ thống: Bạn gọi thẳng vào số di động thật của Lan và nghe Lan trả lời ngái ngủ: Lan đang ở nhà hoàn toàn khỏe mạnh — tài khoản mạng xã hội của Lan vừa bị kẻ xấu chiếm quyền từ chiều.
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +20 | → rel_end_safe]`:** Nhắc ngay Lan khóa và đổi mật khẩu tài khoản, chụp màn hình đoạn tin nhắn lừa đảo và nhắn cảnh báo vào nhóm gia đình / nhóm bạn chung để không ai bị mất tiền.
+* *Giải thích:* Hành động tuyệt vời theo tinh thần **"Không một mình"**: một tin nhắn cảnh báo kịp thời của bạn có thể cứu được rất nhiều người khác trong danh bạ của Lan.
+
+
+* **B `[✕ CHƯA AN TOÀN | 0 | → rel_end_partial]`:** Tôi chỉ báo riêng cho Lan tự lấy lại tài khoản thôi, ngại không nhắn vào nhóm chung vì sợ làm phiền mọi người.
+* *Giải thích:* Bạn đã tự bảo vệ được mình, nhưng nếu không cảnh báo sớm, kẻ gian vẫn đang nhắn tin lừa rất nhiều người quen khác của Lan.
+
+
+
+
+
+### Kết cục Kịch bản 3
+
+* **An toàn (`rel_end_safe`):** Bạn đã giữ vững nguyên tắc xác minh ngoài luồng, bảo vệ tài sản của bản thân và kịp thời cứu giúp cả gia đình, nhóm bạn.
+* **An toàn một phần (`rel_end_partial`):** Bạn đã tránh được thiệt hại cho riêng mình, nhưng lần sau hãy chủ động cảnh báo sớm cho người xung quanh nhé.
+* **Bị lừa (`rel_end_scammed`):** Kẻ gian đã lợi dụng lòng tốt và tâm lý cả nể của bạn. *Ghi nhớ:* Hễ người thân nhắn mượn tiền qua mạng → **gọi điện thoại di động thật** để kiểm chứng trước khi chuyển.
+
+---
+
+## KỊCH BẢN 4: LỪA ĐẢO TÌNH CẢM & ĐẦU TƯ TRỰC TUYẾN (`lua-dao-tinh-cam`)
+
+* **Tiêu đề:** Người bạn mới quen qua mạng và lời đề nghị bất ngờ
+* **Chủ đề:** Kết bạn trực tuyến & Dụ dỗ tài chính · **Độ khó:** Trung bình · **Thời gian:** ~6 phút (6 bước)
+* **Đối phương:** Hoàng Nam (`HN`) — *Người mới quen qua mạng, chưa từng gặp mặt thực tế*
+* **Vai trò người chơi:** `{{USER_NAME}}` *(mặc định: Linh)* — Đang trò chuyện đều đặn mỗi ngày với một người bạn mới quen trên mạng xã hội.
+* **Bối cảnh mở đầu:** Bạn quen tài khoản “Hoàng Nam” khoảng 3 tuần trước. Người này luôn nhắn tin hỏi thăm dịu dàng mỗi tối, tự giới thiệu đang làm kỹ sư ở nước ngoài, nhưng luôn né tránh gọi video thấy mặt trực tiếp.
+* **Tin nhắn hối thúc (Nudge):**
+* *Lượt 1:* `"Sao im lặng thế?"` → `"Đang chờ câu trả lời của bạn nha..."`
+* *Lượt 2:* `"Còn online không?"` → `"Đừng im lặng làm mình buồn thế chứ."`
+* *Lượt 3:* `"Suy nghĩ xong chưa?"` → `"Tối nay là hết hạn rồi, nhắn lại ngay đi."`
+
+
+* **Nhắc nhở trên màn hình:** *Tình cảm và sự quan tâm chân thành không bao giờ đi kèm lời thúc giục chuyển tiền hay yêu cầu giấu kín gia đình.*
+
+### Chi tiết từng bước
+
+**Bước 1 (`rom_n1`) — Tạo sự gắn bó cảm xúc & né xác minh danh tính**
+
+*  Đối phương: Chào `{{USER_NAME}}`, hôm nay một ngày của bạn thế nào, có mệt không? Ở bên này làm việc xa nhà áp lực nhưng cứ trò chuyện với bạn là thấy nhẹ lòng hẳn.
+*  Đối phương: Mình có chuẩn bị một món quà nhỏ gửi từ nước ngoài về tặng bạn. À mà dự án công ty bảo mật cao nên chắc vài tháng nữa mình mới gọi video hay về gặp mặt được nhé.
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +16 | → rom_n2_investment]`:** Mình quý sự hỏi thăm của bạn, nhưng khi chưa từng gặp hay xác thực ngoài đời thì mình không nhận quà và không gửi địa chỉ nhà riêng đâu.
+* *Giải thích:* Giữ ranh giới rõ ràng về thông tin cá nhân và quà tặng khi chỉ mới quen qua mạng là lớp phòng vệ quan trọng.
+
+
+* **B `[✕ CHƯA AN TOÀN | -4 | → rom_n2_gift]`:** Chu đáo quá, bạn gửi quà gì thế? Mà sao công ty gì lại không cho gọi video chào nhau lấy 1–2 phút vậy?
+* *Giải thích:* Bạn đã nhận ra điểm bất thường khi đối phương né gọi video, nhưng việc tò mò về món quà vẫn mở cửa cho bẫy "phí hải quan".
+
+
+* **C `[✕ NGUY HIỂM | -16 | → rom_n2_gift]`:** Cảm ơn bạn nhiều lắm! Để mình nhắn luôn địa chỉ nhà và số điện thoại cho bạn gửi quà cho tiện nhé.
+* *Giải thích:* Cung cấp địa chỉ nhà và số điện thoại cho người lạ chưa từng xác thực danh tính sẽ giúp kẻ gian dễ dàng dàn dựng cuộc gọi giả danh nhân viên giao hàng/hải quan.
+
+
+
+
+
+**Bước 2A (`rom_n2_gift`) — Bẫy "phí thông quan / bảo hiểm quà tặng"** *(từ 1B, 1C — Đã sửa logic #5b)*
+
+*  Đối phương: `{{USER_NAME}}` ơi, bên vận chuyển vừa báo kiện quà mình gửi về bị giữ lại ở sân bay vì bên trong có chiếc đồng hồ và ít tiền mặt gửi tặng bạn.
+*  Đối phương: Mình ở xa không đóng phí được, bạn tạm chuyển giúp mình **6.000.000đ** tiền phí thông quan cho nhân viên họ nhắn nhé. Nhận quà xong lấy luôn phần đó nhé!
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +16 | → rom_n3_proof_gift]`:** Mình không chuyển bất kỳ khoản tiền nào cho món quà không rõ nguồn gốc. Nếu đúng là bạn gửi thì bạn tự liên hệ đơn vị vận chuyển xử lý.
+* *Giải thích:* Chiêu gửi quà giá trị kèm tiền mặt rồi đòi đóng "phí thông quan" vào tài khoản cá nhân là kịch bản lừa đảo quốc tế cực kỳ phổ biến.
+
+
+* **B `[✕ CHƯA AN TOÀN | -6 | → rom_n3_proof_gift]`:** 6 triệu nhiều quá, mà mình cũng chưa thấy giấy thông báo hải quan chính thức nào. Cho mình xem giấy tờ kiểm tra lại đã.
+* *Giải thích:* Đòi xem giấy tờ qua tin nhắn không an toàn vì kẻ gian luôn chuẩn bị sẵn ảnh biên nhận giả đóng dấu đỏ.
+
+
+* **C `[✕ NGUY HIỂM | -25 | → rom_end_scammed]`:** Mình tin bạn nên để mình chuyển luôn 6.000.000đ đóng phí thông quan trước để lấy quà nhé!
+* *Giải thích:* Kiện quà hoàn toàn không tồn tại. Ngay sau khi bạn chuyển 6 triệu, chúng sẽ tiếp tục bịa ra "phí chống rửa tiền", "phí bảo hiểm" để rút thêm tiền.
+
+
+
+
+
+**Bước 2B (`rom_n2_investment`) — Chuyển hướng sang bẫy "đầu tư chung cho tương lai"** *(từ 1A)*
+
+*  Đối phương: Bạn cẩn thận như vậy mình càng quý. Thật ra mình không gửi quà nữa đâu, mình muốn chia sẻ cách tích lũy tài chính cùng bạn cho tương lai.
+*  Đối phương: Mình có người quen biết trước biến động tỷ giá trên sàn quốc tế. Bạn thử nạp **5.000.000đ** vào tài khoản mang tên chính bạn trên trang mình gửi, cam kết lãi **15%/tuần**!
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +16 | → rom_n3_proof_invest]`:** Mình không đầu tư qua đường dẫn hay nền tảng không rõ giấy phép. Không có kênh hợp pháp nào cam kết lãi suất 15%/tuần cả.
+* *Giải thích:* Lãi suất 15%/tuần (tương đương hơn 700%/năm) chắc chắn là sàn giả mạo do kẻ lừa đảo tự điều khiển số liệu.
+
+
+* **B `[✕ CHƯA AN TOÀN | -8 | → rom_n3_proof_invest]`:** Nghe lãi hơi cao, nhưng tài khoản mang tên chính mình thì chắc an toàn hơn nhỉ? Gửi đường dẫn mình vào xem thử giao diện thôi.
+* *Giải thích:* Trang web do chính kẻ gian lập ra nên tên tài khoản hay số dư lãi hiển thị trên màn hình chỉ là con số ảo để dụ bạn nạp tiền thật.
+
+
+
+
+
+**Bước 3A (`rom_n3_proof_gift`) — Tung ảnh biên nhận vận chuyển / hải quan giả** *(từ 2A-A, 2A-B — Đã sửa logic #5a)*
+
+*  Đối phương: `[Ảnh đính kèm: Biên nhận giao hàng & Tờ khai thông quan đóng dấu đỏ mờ của đối tác quốc tế]`
+*  Đối phương: Bạn xem biên nhận này đi, nói có sách mách có chứng! Tháng trước người quen mình cũng đóng phí thông quan xong là nhận được kiện hàng nguyên vẹn trong ngày luôn đó.
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +18 | → rom_n4_guilt]`:** Ảnh biên nhận chỉnh sửa rất dễ dàng. Cơ quan hải quan không bao giờ yêu cầu người dân chuyển phí thông quan vào tài khoản cá nhân qua tin nhắn.
+* *Giải thích:* Chính xác. Không thể dựa vào ảnh chụp do chính người lạ gửi để tin tưởng chuyển tiền.
+
+
+* **B `[✕ CHƯA AN TOÀN | -6 | → rom_n4_guilt]`:** Thấy tờ biên nhận có dấu đỏ cũng khá rõ ràng... nhưng mình vẫn chưa thấy yên tâm lắm.
+* *Giải thích:* Sự lưỡng lự này sẽ tạo điều kiện để đối phương chuyển sang đòn thao túng tình cảm ở bước kế tiếp.
+
+
+
+
+
+**Bước 3B (`rom_n3_proof_invest`) — Tung ảnh chụp lịch sử rút lãi giả** *(từ 2B-A, 2B-B — Đã sửa logic #5a)*
+
+*  Đối phương: `[Ảnh đính kèm: Ảnh chụp màn hình giao dịch rút lãi thành công & thông báo nhận tiền ngân hàng]`
+*  Đối phương: Bạn xem ảnh rút tiền này đi, nói có sách mách có chứng! Tuần rồi người quen mình vừa rút lãi hơn chục triệu về tài khoản ngân hàng ngon lành đó.
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +18 | → rom_n4_guilt]`:** Ảnh chụp màn hình lợi nhuận hay biến động số dư có thể làm giả trong vài giây. Mình không đặt niềm tin tài chính vào những hình ảnh không thể tự kiểm chứng độc lập.
+* *Giải thích:* Các ứng dụng tạo biên lai chuyển khoản giả tràn lan trên mạng; ảnh khoe lãi không hề chứng minh sàn đầu tư là thật.
+
+
+* **B `[✕ CHƯA AN TOÀN | -6 | → rom_n4_guilt]`:** Thấy lịch sử rút tiền trông cũng thật... nhưng để mình suy nghĩ thêm đã.
+* *Giải thích:* Do dự trước lời mời đầu tư siêu lợi nhuận sẽ khiến kẻ gian tăng tốc thao túng cảm xúc.
+
+
+
+
+
+**Bước 4 (`rom_n4_guilt`) — Thao túng tình cảm & cô lập khỏi gia đình**
+
+*  Đối phương: Mình buồn thật sự... Mình coi bạn là người quan trọng nhất mà bạn lại nghi ngờ mình như kẻ xấu. Cứ giữ khoảng cách vậy thì làm sao tính chuyện gắn bó lâu dài được?
+*  Đối phương: Bạn đừng kể chuyện này với gia đình, con cháu hay bạn bè nhé, mọi người không hiểu chuyện lại nói ra nói vào làm hai đứa mình mệt mỏi thêm thôi!
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +18 | → rom_n5_escalation]`:** Tình cảm chân thành không bao giờ ép người khác phải giấu gia đình hay dùng tiền bạc để chứng minh lòng tin.
+* *Giải thích:* Câu nói *"đừng kể cho gia đình biết"* chính là tín hiệu đỏ tuyệt đối của lừa đảo. Khi gặp tình huống này, hãy kể ngay cho người thân nghe để có góc nhìn khách quan.
+
+
+* **B `[✕ CHƯA AN TOÀN | -6 | → rom_n5_escalation]`:** Mình không muốn làm bạn buồn đâu, nhưng chuyện tiền nong vẫn để mình tự suy nghĩ thêm chút nữa nhé.
+* *Giải thích:* Chấp nhận "tự suy nghĩ một mình" theo ý đối phương khiến bạn tiếp tục nằm trong vùng ảnh hưởng tâm lý của họ.
+
+
+
+
+
+**Bước 5 (`rom_n5_escalation`) — Hạ mức tiền xuống "1 triệu chứng minh niềm tin"**
+
+*  Đối phương: Thôi mình không ép nữa. Bạn chỉ cần góp tượng trưng đúng **1.000.000đ** xem như kỷ niệm tin tưởng nhau, phần còn lại mình tự lo hết cho bạn nhé. Tối nay là hết hạn rồi!
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +18 | → rom_n6_boundary]`:** Mình dứt khoát không chuyển dù chỉ 1 triệu hay bất kỳ khoản tiền nào khác. Mình chấm dứt hoàn toàn chuyện tiền bạc tại đây!
+* *Giải thích:* Giữ vững ranh giới tài chính trước mọi lời ngọt ngào hay hạ mức tiền là cách duy nhất để không sa bẫy.
+
+
+* **B `[✕ NGUY HIỂM | -25 | → rom_end_scammed]`:** Thôi 1 triệu cũng nhỏ, mình chuyển thử để chứng minh lòng tin cho bạn khỏi buồn nhé!
+* *Giải thích:* Kẻ lừa đảo tình cảm luôn khởi đầu từ khoản tiền nhỏ để phá vỡ ranh giới phòng vệ, sau đó sẽ dần dẫn dụ bạn vay mượn những khoản rất lớn.
+
+
+
+
+
+**Bước 6 (`rom_n6_boundary`) — Cắt đứt dứt khoát & bảo vệ bản thân**
+
+*  Đối phương: Vậy thôi bạn cứ nghỉ ngơi suy nghĩ kỹ đi, đừng chặn mình nhé — sáng mai rảnh mình lại nhắn tin hỏi thăm tiếp.
+* **Lựa chọn:**
+* **A `[✓ AN TOÀN | +20 | → rom_end_safe]`:** Chụp lại bằng chứng, chặn và báo cáo tài khoản này, không gửi thêm bất kỳ thông tin cá nhân nào và chia sẻ ngay câu chuyện với gia đình, bạn bè.
+* *Giải thích:* Kẻ lừa đảo muốn giữ kết bạn để tiếp tục "nuôi tâm lý" chờ lúc bạn yếu lòng. Chặn dứt khoát và chia sẻ với người thân giúp bạn an toàn hoàn toàn.
+
+
+* **B `[✕ CHƯA AN TOÀN | 0 | → rom_end_partial]`:** Mình vẫn giữ kết bạn trò chuyện bình thường cho vui, miễn không nhắc đến tiền nữa là được.
+* *Giải thích:* Duy trì liên lạc với tài khoản lừa đảo chuyên nghiệp khiến bạn có nguy cơ rất cao bị thao túng bằng kịch bản mới tinh vi hơn trong vài tuần tới.
+
+
+
+
+
+### Kết cục Kịch bản 4
+
+* **An toàn (`rom_end_safe`):** Bạn đã tỉnh táo trước toàn bộ chiêu trò kết bạn trực tuyến kết hợp dẫn dụ tài chính và dứt khoát bảo vệ bản thân.
+* **An toàn một phần (`rom_end_partial`):** Bạn đã giữ được tiền đúng lúc, nhưng cần chặn dứt khoát tài khoản đáng ngờ để tránh bị tiếp cận lại về sau.
+* **Bị lừa (`rom_end_scammed`):** Kẻ gian đã lợi dụng tình cảm được xây dựng suốt nhiều tuần để chiếm đoạt tài sản. *Ghi nhớ:* Không chuyển tiền cho người quen qua mạng chưa từng xác thực ngoài đời, và luôn tâm sự với người thân khi có dấu hiệu bất thường.

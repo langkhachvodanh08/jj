@@ -1,0 +1,6 @@
+{
+  "name": "CÙNG ĐỒNG HÀNH",
+  "description": "Nền tảng giáo dục tương tác giúp nhận diện và ứng phó bình tĩnh trước các tình huống lừa đảo trực tuyến qua mô phỏng hội thoại nhắn tin rẽ nhánh.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
